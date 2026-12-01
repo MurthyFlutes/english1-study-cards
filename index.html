@@ -33,7 +33,7 @@ header b{font-size:18px;display:block}header small{font-size:12px;opacity:.9}
 .front .content{display:flex;flex-direction:column;justify-content:center}
 .qt{font-size:21px;font-weight:700;color:#8a2c0d;margin:0 0 10px}.opt{font-size:16px;color:#333}
 .ansbig{font-size:26px;font-weight:800;color:#1b6b2f;text-align:center;margin:30px 0 8px}.sm{color:#555;text-align:center}
-.spk{border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:2px 9px;font-size:12px;margin-right:8px;font-family:inherit;cursor:pointer}body.lv nav button:not(#auto),body.lv .tabs button{pointer-events:none;opacity:.45}.hint{font-size:12px;color:#777;text-align:center;padding:5px}
+.spk{border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:2px 9px;font-size:12px;margin-right:8px;font-family:inherit;cursor:pointer}#wait{display:none;flex:1;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:19px;color:#8a2c0d;font-weight:700;line-height:1.6}body.wt #wait{display:flex}body.wt .tabs,body.wt .stage,body.wt nav,body.wt footer,body.wt #live{display:none}body.lv nav button:not(#auto),body.lv .tabs button{pointer-events:none;opacity:.45}.hint{font-size:12px;color:#777;text-align:center;padding:5px}
 .content p{margin:6px 0}.content b{color:#1f4e79}
 .content table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}.content th,.content td{border:1px solid #d9c4b0;padding:4px 6px;text-align:left;vertical-align:top}.content th{background:#f1e6da}
 .box,.red{border:1px solid #d9c4b0;border-radius:8px;padding:6px 10px;margin:8px 0;font-size:13px;background:#fff}.warn{background:#fff4d6}.red{background:#fde8e6;border-color:#d97b73}.tip,.note{background:#eef4fa}
@@ -56,7 +56,7 @@ footer{text-align:center;font-size:11px;color:#777;padding:0 8px 8px}
 <div id="app">
 <header><b id="dt"></b><small>Study group · tap a card to flip it</small><button id="lv" style="display:none;position:absolute;left:8px;top:8px;border:0;border-radius:12px;padding:4px 10px;font-weight:700">▶ Start live</button><button id="adm" style="display:none;position:absolute;right:8px;top:8px;border:0;border-radius:12px;padding:4px 10px;font-weight:700">Admin</button></header>
 <div id="admbox" style="display:none;position:fixed;inset:0;background:#fffaf4;z-index:9;overflow:auto;padding:12px;font-size:13px;-webkit-user-select:text;user-select:text"></div>
-<div id="live" style="display:none;background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:5px;font-weight:700">🔴 Live session – the teacher controls the cards</div><div class="tabs" id="papers"></div>
+<div id="wait">⏳ Waiting for the teacher to start the live session.<br>This page will open by itself.</div><div id="live" style="display:none;background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:5px;font-weight:700">🔴 Live session – the teacher controls the cards</div><div class="tabs" id="papers"></div>
 <div class="tabs" id="tabs"></div>
 <div class="stage"><div class="card" id="card">
  <div class="face front"><div class="tag"><span id="ft"></span><span><button class="spk" data-s="fc">🔊 Listen</button>Question</span></div><div class="content" id="fc"></div><div class="hint">Tap to see the answer</div></div>
@@ -126,7 +126,7 @@ async function partA(raw){const pt=await crypto.subtle.decrypt({name:'AES-GCM',i
 let SESS=null;
 function save(){try{(SESS.a?sessionStorage:localStorage).setItem('en1s',JSON.stringify({r:btoa(String.fromCharCode(...SESS.r)),a:SESS.a,lp:SESS.lp}))}catch(e){}}
 function forget(){try{localStorage.removeItem('en1s');sessionStorage.removeItem('en1s')}catch(e){}}
-function enter(data){DECKS=data.decks;$('pw').value='';$('gate').style.display='none';$('app').style.display='flex';$('adm').style.display=ADMIN?'inline-block':'none';$('lv').style.display=ADMIN?'inline-block':'none';loadDeck(0);if(!ADMIN){clearInterval(POLL);POLL=setInterval(pollLive,1500);pollLive()}}
+function enter(data){DECKS=data.decks;$('pw').value='';$('gate').style.display='none';$('app').style.display='flex';$('adm').style.display=ADMIN?'inline-block':'none';$('lv').style.display=ADMIN?'inline-block':'none';if(ADMIN){loadDeck(0)}else{document.body.classList.add('wt');$('dt').textContent='English – I · Live session';clearInterval(POLL);POLL=setInterval(pollLive,1500);pollLive()}}
 async function restore(){let s=null;try{s=JSON.parse(localStorage.getItem('en1s')||sessionStorage.getItem('en1s')||'null')}catch(e){}if(!s)return;
  try{const raw=Uint8Array.from(atob(s.r),c=>c.charCodeAt(0));
   if(s.a){RK=await aes(raw.slice(32));const rp=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.ri)},RK,b64(P.r));ROSTER=JSON.parse(new TextDecoder().decode(rp));ADMIN=true;SESS={r:raw,a:1};enter(await decryptWith(await aes(raw.slice(0,32))))}
@@ -148,7 +148,7 @@ async function admin(){
  $('admx').onclick=()=>box.style.display='none';
  box.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{if(!confirm('Reset this phone lock?'))return;b.disabled=true;try{const lp=await lockPath(b.dataset.c);await dbPut(lp,{d:'',k:ROSTER.k,t:Date.now()});await dbPut(lp,{d:'',t:Date.now()})}catch(e){alert('Failed')}admin()});
 }
-let LIVE=false,ADMLIVE=false,POLL=null,SEQ=0,LASTK='',PUBK=null,SIGK=null;
+let RENDERED=false,LIVE=false,ADMLIVE=false,POLL=null,SEQ=0,LASTK='',PUBK=null,SIGK=null;
 const LURL=DB+'/cards_en/live.json';
 const tob64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
 async function pushLive(on){if(!ADMIN)return;try{
@@ -158,8 +158,8 @@ async function pushLive(on){if(!ADMIN)return;try{
  const r=await fetch(LURL,{method:'PUT',body:JSON.stringify({m,s:tob64(sig)})});if(!r.ok)throw 0}
  catch(e){alert('Could not send the live update. Check the Firebase rules (live path).')}}
 document.getElementById('lv').onclick=()=>{ADMLIVE=!ADMLIVE;document.getElementById('lv').textContent=ADMLIVE?'⏹ Stop live':'▶ Start live';pushLive(ADMLIVE)};
-function startLiveUI(){LIVE=true;document.body.classList.add('lv');document.getElementById('live').style.display='block'}
-function endLive(){LIVE=false;document.body.classList.remove('lv');document.getElementById('live').style.display='none'}
+function startLiveUI(){LIVE=true;document.body.classList.remove('wt');document.body.classList.add('lv');document.getElementById('live').style.display='block'}
+function endLive(){LIVE=false;if(!ADMIN&&DECKS.length){document.body.classList.add('wt');stopSpeak();document.getElementById('fc').innerHTML='';document.getElementById('bc').innerHTML='';card.classList.remove('flip');RENDERED=false}document.body.classList.remove('lv');document.getElementById('live').style.display='none'}
 async function pollLive(){try{
  if(!P.pk)return;const r=await fetch(LURL,{cache:'no-store'});if(!r.ok)return;const v=await r.json();if(!v||!v.m||!v.s)return;
  PUBK=PUBK||await crypto.subtle.importKey('spki',b64(P.pk),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
@@ -167,7 +167,7 @@ async function pollLive(){try{
  const m=JSON.parse(v.m);const key=m.t+'.'+m.n;if(key===LASTK)return;LASTK=key;
  if(!m.on||Math.abs(Date.now()-m.t)>6*3600000){endLive();return}
  startLiveUI();document.getElementById('live').textContent='🔴 Live session – the teacher controls the cards';
- if(m.deck!==d)loadDeck(m.deck);
+ if(!RENDERED||m.deck!==d){loadDeck(m.deck);RENDERED=true}
  const idx=list.findIndex(c=>c.sec===m.csec&&c.no===m.no);
  if(idx<0){document.getElementById('live').textContent='🔴 Live – the teacher is on a card that is not in your set';return}
  if(idx!==i){i=idx;show(false)}
