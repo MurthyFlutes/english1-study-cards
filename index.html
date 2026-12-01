@@ -33,7 +33,7 @@ header b{font-size:18px;display:block}header small{font-size:12px;opacity:.9}
 .front .content{display:flex;flex-direction:column;justify-content:center}
 .qt{font-size:21px;font-weight:700;color:#8a2c0d;margin:0 0 10px}.opt{font-size:16px;color:#333}
 .ansbig{font-size:26px;font-weight:800;color:#1b6b2f;text-align:center;margin:30px 0 8px}.sm{color:#555;text-align:center}
-.hint{font-size:12px;color:#777;text-align:center;padding:5px}
+.spk{border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:2px 9px;font-size:12px;margin-right:8px;font-family:inherit;cursor:pointer}.hint{font-size:12px;color:#777;text-align:center;padding:5px}
 .content p{margin:6px 0}.content b{color:#1f4e79}
 .content table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}.content th,.content td{border:1px solid #d9c4b0;padding:4px 6px;text-align:left;vertical-align:top}.content th{background:#f1e6da}
 .box,.red{border:1px solid #d9c4b0;border-radius:8px;padding:6px 10px;margin:8px 0;font-size:13px;background:#fff}.warn{background:#fff4d6}.red{background:#fde8e6;border-color:#d97b73}.tip,.note{background:#eef4fa}
@@ -59,10 +59,10 @@ footer{text-align:center;font-size:11px;color:#777;padding:0 8px 8px}
 <div class="tabs" id="papers"></div>
 <div class="tabs" id="tabs"></div>
 <div class="stage"><div class="card" id="card">
- <div class="face front"><div class="tag"><span id="ft"></span><span>Question</span></div><div class="content" id="fc"></div><div class="hint">Tap to see the answer</div></div>
- <div class="face back"><div class="tag"><span id="bt"></span><span>Answer</span></div><div class="content" id="bc"></div><div class="hint">Tap to go back to the question</div></div>
+ <div class="face front"><div class="tag"><span id="ft"></span><span><button class="spk" data-s="fc">🔊 Listen</button>Question</span></div><div class="content" id="fc"></div><div class="hint">Tap to see the answer</div></div>
+ <div class="face back"><div class="tag"><span id="bt"></span><span><button class="spk" data-s="bc">🔊 Listen</button>Answer</span></div><div class="content" id="bc"></div><div class="hint">Tap to go back to the question</div></div>
 </div></div>
-<nav><button id="prev">‹ Prev</button><span id="pos"></span><button id="next">Next ›</button></nav>
+<nav><button id="auto" style="font-size:12px;padding:8px 10px;background:#1f4e79">🔊 Auto: off</button><button id="prev">‹ Prev</button><span id="pos"></span><button id="next">Next ›</button></nav>
 <footer>Free for classmates · not for sale · view only</footer>
 </div>
 <script>
@@ -79,7 +79,7 @@ function state(){const n=now();return n<START?'early':n>=END?'late':'open'}
 function paint(){const s=state();
  $('win').textContent=s==='early'?'Opens: '+fmt(START):s==='late'?'Access time is over':'Open until: '+fmt(END)+'';
  if(s!=='open'&&!ADMIN&&$('app').style.display==='flex')lock()}
-function lock(){forget();ADMIN=false;DECKS=[];list=[];$('fc').innerHTML='';$('bc').innerHTML='';$('app').style.display='none';$('gate').style.display='flex';$('go').disabled=false;paint()}
+function lock(){forget();stopSpeak();ADMIN=false;DECKS=[];list=[];$('fc').innerHTML='';$('bc').innerHTML='';$('app').style.display='none';$('gate').style.display='flex';$('go').disabled=false;paint()}
 async function sync(){try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});const dh=r.headers.get('date');if(dh)off=Date.parse(dh)-Date.now()}catch(e){}paint()}
 sync();setInterval(paint,20000);setInterval(sync,300000);
 
@@ -152,11 +152,22 @@ $('adm').onclick=admin;restore();
 function papers(){const t=$('papers');t.innerHTML='';DECKS.forEach((k,n)=>{const b=document.createElement('button');b.textContent=k.t;b.className='pp'+(n===d?' on':'');b.onclick=()=>loadDeck(n);t.appendChild(b)})}
 function loadDeck(n){d=n;sec=ADMIN?'all':'A';list=DECKS[d].cards.slice();i=0;$('dt').textContent='English – I · '+DECKS[d].deck;papers();tabs();show(false)}
 function tabs(){const t=$('tabs');t.innerHTML='';Object.keys(SECS).filter(k=>k==='all'?DECKS[d].cards.some(c=>c.sec!=='A'):DECKS[d].cards.some(c=>c.sec===k)).forEach(k=>{const b=document.createElement('button');b.textContent=SECS[k];if(k===sec)b.className='on';b.onclick=()=>{sec=k;list=k==='all'?DECKS[d].cards.slice():DECKS[d].cards.filter(c=>c.sec===k);i=0;tabs();show(false)};t.appendChild(b)})}
-function show(anim){const c=list[i];if(!c)return;card.classList.remove('flip');
- const go=()=>{$('ft').textContent=$('bt').textContent=LABEL[c.sec]+' · '+c.no;$('fc').innerHTML=c.front;$('bc').innerHTML=c.back;$('bc').scrollTop=0;$('pos').textContent=(i+1)+' / '+list.length;$('prev').disabled=i===0;$('next').disabled=i===list.length-1};
+function show(anim){stopSpeak();const c=list[i];if(!c)return;card.classList.remove('flip');
+ const go=()=>{$('ft').textContent=$('bt').textContent=LABEL[c.sec]+' · '+c.no;$('fc').innerHTML=c.front;$('bc').innerHTML=c.back;$('bc').scrollTop=0;$('pos').textContent=(i+1)+' / '+list.length;$('prev').disabled=i===0;$('next').disabled=i===list.length-1;if(AUTO)autoRead()};
  if(anim){setTimeout(go,200)}else go()}
 function step(n){const k=i+n;if(k<0||k>=list.length)return;i=k;show(true)}
-function flip(){card.classList.toggle('flip')}
+function flip(){stopSpeak();card.classList.toggle('flip');if(AUTO)autoRead()}
+let AUTO=false;try{AUTO=localStorage.getItem('en1auto')==='1'}catch(e){}
+function paintAuto(){document.getElementById('auto').textContent=AUTO?'🔊 Auto: ON':'🔊 Auto: off'}
+function autoRead(){const k=card.classList.contains('flip')?'bc':'fc';speak(k,document.querySelector('.spk[data-s='+k+']'))}
+document.getElementById('auto').onclick=()=>{AUTO=!AUTO;try{localStorage.setItem('en1auto',AUTO?'1':'0')}catch(e){}paintAuto();stopSpeak();if(AUTO)autoRead()};paintAuto();
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.spk').forEach(b=>b.textContent='🔊 Listen')}
+function speak(id,btn){if(!('speechSynthesis' in window)){alert('Audio is not supported on this phone');return}
+ if(btn.textContent.indexOf('Stop')>-1){stopSpeak();return}stopSpeak();
+ const parts=document.getElementById(id).innerText.replace(/\s+/g,' ').trim().split(/(?<=[.?!:;])\s+/).filter(Boolean);if(!parts.length)return;
+ btn.textContent='⏹ Stop';
+ parts.forEach((p,k)=>{const u=new SpeechSynthesisUtterance(p);u.lang='en-IN';u.rate=.9;if(k===parts.length-1){u.onend=u.onerror=()=>{btn.textContent='🔊 Listen'}}speechSynthesis.speak(u)})}
+document.querySelectorAll('.spk').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();speak(b.dataset.s,b)}));
 card.addEventListener('click',flip);
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 document.addEventListener('keydown',e=>{
