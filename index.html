@@ -157,7 +157,7 @@ function show(anim){stopSpeak();const c=list[i];if(!c)return;card.classList.remo
  if(anim){setTimeout(go,200)}else go()}
 function step(n){const k=i+n;if(k<0||k>=list.length)return;i=k;show(true)}
 function flip(){stopSpeak();card.classList.toggle('flip');if(AUTO)autoRead()}
-let AUTO=false;try{AUTO=localStorage.getItem('en1auto')==='1'}catch(e){}
+let AUTO=true;try{AUTO=localStorage.getItem('en1auto')!=='0'}catch(e){}
 function paintAuto(){document.getElementById('auto').textContent=AUTO?'🔊 Auto: ON':'🔊 Auto: off'}
 function autoRead(){const k=card.classList.contains('flip')?'bc':'fc';speak(k,document.querySelector('.spk[data-s='+k+']'))}
 document.getElementById('auto').onclick=()=>{AUTO=!AUTO;try{localStorage.setItem('en1auto',AUTO?'1':'0')}catch(e){}paintAuto();stopSpeak();if(AUTO)autoRead()};paintAuto();
