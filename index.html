@@ -79,7 +79,7 @@ function state(){const n=now();return n<START?'early':n>=END?'late':'open'}
 function paint(){const s=state();
  $('win').textContent=s==='early'?'Opens: '+fmt(START):s==='late'?'Access time is over':'Open until: '+fmt(END)+'';
  if(s!=='open'&&!ADMIN&&$('app').style.display==='flex')lock()}
-function lock(){ADMIN=false;DECKS=[];list=[];$('fc').innerHTML='';$('bc').innerHTML='';$('app').style.display='none';$('gate').style.display='flex';$('go').disabled=false;paint()}
+function lock(){forget();ADMIN=false;DECKS=[];list=[];$('fc').innerHTML='';$('bc').innerHTML='';$('app').style.display='none';$('gate').style.display='flex';$('go').disabled=false;paint()}
 async function sync(){try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});const dh=r.headers.get('date');if(dh)off=Date.parse(dh)-Date.now()}catch(e){}paint()}
 sync();setInterval(paint,20000);setInterval(sync,300000);
 
@@ -107,7 +107,7 @@ async function decryptWith(key){const pt=await crypto.subtle.decrypt({name:'AES-
 async function login(input){
  const code=input.toUpperCase().replace(/[^A-Z0-9]/g,'');
  // administrator password: works any time, no phone lock
- try{const raw=await rawKeyFromWrap(input,P.a);
+ try{const raw=await rawKeyFromWrap(input,P.a);SESS={r:raw,a:1};
   RK=await aes(raw.slice(32));ADMIN=true;
   const rp=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.ri)},RK,b64(P.r));ROSTER=JSON.parse(new TextDecoder().decode(rp));
   return decryptWith(await aes(raw.slice(0,32)))}catch(e){}
@@ -120,13 +120,22 @@ async function login(input){
   if(cur===null||cur.d===''){await dbPut(lp,{d:me,t:Date.now()});cur=await dbGet(lp)}
  }catch(e){throw 'net'}
  if(!cur||cur.d!==me)throw 'other';
- const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.ia)},await aes(raw),b64(P.ca));
- return JSON.parse(new TextDecoder().decode(pt));
+ SESS={r:raw,a:0,lp};return partA(raw);
 }
+async function partA(raw){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.ia)},await aes(raw),b64(P.ca));return JSON.parse(new TextDecoder().decode(pt))}
+let SESS=null;
+function save(){try{(SESS.a?sessionStorage:localStorage).setItem('en1s',JSON.stringify({r:btoa(String.fromCharCode(...SESS.r)),a:SESS.a,lp:SESS.lp}))}catch(e){}}
+function forget(){try{localStorage.removeItem('en1s');sessionStorage.removeItem('en1s')}catch(e){}}
+function enter(data){DECKS=data.decks;$('pw').value='';$('gate').style.display='none';$('app').style.display='flex';$('adm').style.display=ADMIN?'inline-block':'none';loadDeck(0)}
+async function restore(){let s=null;try{s=JSON.parse(localStorage.getItem('en1s')||sessionStorage.getItem('en1s')||'null')}catch(e){}if(!s)return;
+ try{const raw=Uint8Array.from(atob(s.r),c=>c.charCodeAt(0));
+  if(s.a){RK=await aes(raw.slice(32));const rp=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.ri)},RK,b64(P.r));ROSTER=JSON.parse(new TextDecoder().decode(rp));ADMIN=true;SESS={r:raw,a:1};enter(await decryptWith(await aes(raw.slice(0,32))))}
+  else{if(state()!=='open')throw 0;const cur=await dbGet(s.lp);if(!cur||cur.d!==devId())throw 0;ADMIN=false;SESS={r:raw,a:0,lp:s.lp};enter(await partA(raw))}
+ }catch(e){forget()}}
 $('gf').addEventListener('submit',async e=>{
  e.preventDefault();const pw=$('pw').value.trim();if(!pw)return;
  $('go').disabled=true;$('err').textContent='Checking…';
- try{const data=await login(pw);DECKS=data.decks;$('pw').value='';$('gate').style.display='none';$('app').style.display='flex';$('adm').style.display=ADMIN?'inline-block':'none';loadDeck(0)}
+ try{const data=await login(pw);save();enter(data)}
  catch(x){$('err').textContent=x==='time'?'Not open yet / access time is over':x==='net'?'Internet needed to check your phone – try again':x==='other'?'This code is already registered on another phone. Ask the group admin to reset it.':'Wrong code';$('go').disabled=false}
 });
 async function admin(){
@@ -139,7 +148,7 @@ async function admin(){
  $('admx').onclick=()=>box.style.display='none';
  box.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{if(!confirm('Reset this phone lock?'))return;b.disabled=true;try{const lp=await lockPath(b.dataset.c);await dbPut(lp,{d:'',k:ROSTER.k,t:Date.now()});await dbPut(lp,{d:'',t:Date.now()})}catch(e){alert('Failed')}admin()});
 }
-$('adm').onclick=admin;
+$('adm').onclick=admin;restore();
 function papers(){const t=$('papers');t.innerHTML='';DECKS.forEach((k,n)=>{const b=document.createElement('button');b.textContent=k.t;b.className='pp'+(n===d?' on':'');b.onclick=()=>loadDeck(n);t.appendChild(b)})}
 function loadDeck(n){d=n;sec=ADMIN?'all':'A';list=DECKS[d].cards.slice();i=0;$('dt').textContent='English – I · '+DECKS[d].deck;papers();tabs();show(false)}
 function tabs(){const t=$('tabs');t.innerHTML='';Object.keys(SECS).filter(k=>k==='all'?DECKS[d].cards.some(c=>c.sec!=='A'):DECKS[d].cards.some(c=>c.sec===k)).forEach(k=>{const b=document.createElement('button');b.textContent=SECS[k];if(k===sec)b.className='on';b.onclick=()=>{sec=k;list=k==='all'?DECKS[d].cards.slice():DECKS[d].cards.filter(c=>c.sec===k);i=0;tabs();show(false)};t.appendChild(b)})}
