@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Audio test</title>
+<style>body{font-family:'Noto Sans Tamil','Nirmala UI','Segoe UI',sans-serif;margin:0;padding:16px;background:#f4ece3;color:#222}h1{font-size:20px;color:#8a2c0d;margin:0 0 10px}button{font-size:18px;padding:12px 16px;margin:6px 6px 6px 0;border:0;border-radius:22px;background:#8a2c0d;color:#fff}pre{white-space:pre-wrap;background:#fff;border:1px solid #d9c4b0;border-radius:10px;padding:10px;font-size:13px}</style></head>
+<body><h1>🔊 Audio test</h1>
+<button id="en">Speak English</button><button id="ta">Speak Tamil</button><button id="rf">Refresh voices</button>
+<pre id="out">loading…</pre>
+<script>
+const out=document.getElementById('out');let log=[];
+function say(s){log.push(s);out.textContent=info()+'\n--- log ---\n'+log.slice(-12).join('\n')}
+function voices(){try{return speechSynthesis.getVoices()||[]}catch(e){return []}}
+function info(){const v=voices();const ta=v.filter(x=>/^ta/i.test(x.lang)),en=v.filter(x=>/^en/i.test(x.lang));
+ return 'Browser: '+navigator.userAgent+'\nSpeech supported: '+('speechSynthesis' in window)+'\nVoices found: '+v.length+'\nEnglish voices: '+en.length+(en.length?' ('+en.slice(0,6).map(x=>x.name+' '+x.lang).join('; ')+')':'')+'\nTamil voices: '+ta.length+(ta.length?' ('+ta.slice(0,6).map(x=>x.name+' '+x.lang).join('; ')+')':'')}
+function speak(text,lang,pref){
+ if(!('speechSynthesis' in window)){say('NOT SUPPORTED on this browser');return}
+ try{speechSynthesis.cancel()}catch(e){}
+ const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.9;
+ const v=voices().filter(x=>x.lang.toLowerCase().replace('_','-').startsWith(pref));if(v.length){u.voice=v[0];say('using voice: '+v[0].name+' ('+v[0].lang+')')}else say('no '+pref+' voice found, using the default for '+lang);
+ u.onstart=()=>say('started');u.onend=()=>say('finished');u.onerror=e=>say('ERROR: '+(e.error||'unknown'));
+ setTimeout(()=>speechSynthesis.speak(u),60)}
+document.getElementById('en').onclick=()=>speak('This is a test of the English voice for the study cards.','en-IN','en');
+document.getElementById('ta').onclick=()=>speak('இது படிப்பு அட்டைகளுக்கான தமிழ் குரல் சோதனை.','ta-IN','ta');
+document.getElementById('rf').onclick=()=>say('refreshed');
+try{speechSynthesis.onvoiceschanged=()=>say('voices loaded')}catch(e){}
+say('ready');
+</script></body></html>
