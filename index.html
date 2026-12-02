@@ -61,7 +61,7 @@ footer{text-align:center;font-size:11px;color:#777;padding:0 8px 8px}
  <div class="face front"><div class="tag"><span id="ft"></span><span><button class="spk" data-s="fc">🔊 Listen</button>Question</span></div><div class="content" id="fc"></div><div class="hint">Tap to see the answer</div></div>
  <div class="face back"><div class="tag"><span id="bt"></span><span><button class="spk" data-s="bc">🔊 Listen</button>Answer</span></div><div class="content" id="bc"></div><div class="hint">Tap to go back to the question</div></div>
 </div></div>
-<nav><button id="auto" style="font-size:12px;padding:8px 10px;background:#1f4e79">🔊 Auto: off</button><button id="prev">‹ Prev</button><span id="pos"></span><button id="next">Next ›</button></nav>
+<nav><button id="auto" style="font-size:12px;padding:8px 10px;background:#1f4e79">🔊 Auto: off</button><select id="vsel" style="display:none;font-size:12px;padding:6px;max-width:120px;border-radius:10px"></select><button id="prev">‹ Prev</button><span id="pos"></span><button id="next">Next ›</button></nav>
 <footer>Free for classmates · not for sale · view only</footer>
 </div>
 <script>
@@ -163,12 +163,25 @@ let AUTO=true;try{AUTO=localStorage.getItem('en1auto')!=='0'}catch(e){}
 function paintAuto(){document.getElementById('auto').textContent=AUTO?'🔊 Auto: ON':'🔊 Auto: off'}
 function autoRead(){const k=card.classList.contains('flip')?'bc':'fc';speak(k,document.querySelector('.spk[data-s='+k+']'))}
 document.getElementById('auto').onclick=()=>{AUTO=!AUTO;try{localStorage.setItem('en1auto',AUTO?'1':'0')}catch(e){}paintAuto();stopSpeak();if(AUTO)autoRead()};paintAuto();
+const VLANG='en',VNOTE='No English voice found on this phone – audio may sound wrong.';
+let VOICES=[],VCHOICE=null;
+function loadVoices(){let all=[];try{all=speechSynthesis.getVoices()||[]}catch(e){}
+ VOICES=all.filter(v=>v.lang.toLowerCase().replace('_','-').startsWith(VLANG));
+ VOICES.sort((a,b)=>(/-in$/i.test(b.lang.replace('_','-'))?1:0)-(/-in$/i.test(a.lang.replace('_','-'))?1:0));
+ const s=document.getElementById('vsel');s.innerHTML='';
+ if(!VOICES.length){s.style.display='none';VCHOICE=null;return}
+ let saved=null;try{saved=localStorage.getItem('en1voice')}catch(e){}
+ VOICES.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=v.name.replace(/Microsoft |Google /,'')+' ('+v.lang+')';s.appendChild(o)});
+ VCHOICE=VOICES.find(v=>v.voiceURI===saved)||VOICES[0];s.value=VCHOICE.voiceURI;s.style.display=''}
+document.getElementById('vsel').onchange=e=>{VCHOICE=VOICES.find(v=>v.voiceURI===e.target.value)||null;try{localStorage.setItem('en1voice',e.target.value)}catch(x){}};
+try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}loadVoices();
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.spk').forEach(b=>b.textContent='🔊 Listen')}
 function speak(id,btn){if(!('speechSynthesis' in window)){alert('Audio is not supported on this phone');return}
+ if(!VOICES.length&&!window._vn){window._vn=1;alert(VNOTE)}
  if(btn.textContent.indexOf('Stop')>-1){stopSpeak();return}stopSpeak();
  const parts=document.getElementById(id).innerText.replace(/\s+/g,' ').trim().split(/(?<=[.?!:;])\s+/).filter(Boolean);if(!parts.length)return;
  btn.textContent='⏹ Stop';
- parts.forEach((p,k)=>{const u=new SpeechSynthesisUtterance(p);u.lang='en-IN';u.rate=.9;if(k===parts.length-1){u.onend=u.onerror=()=>{btn.textContent='🔊 Listen'}}speechSynthesis.speak(u)})}
+ parts.forEach((p,k)=>{const u=new SpeechSynthesisUtterance(p);u.lang='en-IN';u.rate=.9;if(VCHOICE)u.voice=VCHOICE;if(k===parts.length-1){u.onend=u.onerror=()=>{btn.textContent='🔊 Listen'}}speechSynthesis.speak(u)})}
 document.querySelectorAll('.spk').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();speak(b.dataset.s,b)}));
 card.addEventListener('click',flip);
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
