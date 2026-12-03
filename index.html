@@ -55,7 +55,7 @@ footer{text-align:center;font-size:11px;color:#777;padding:0 8px 8px}
 </form></div><div id="app">
 <header><b id="dt"></b><small>Study group · tap a card to flip it</small><button id="lv" style="display:none;position:absolute;left:8px;top:8px;border:0;border-radius:12px;padding:4px 10px;font-weight:700">▶ Start live</button><button id="adm" style="display:none;position:absolute;right:8px;top:8px;border:0;border-radius:12px;padding:4px 10px;font-weight:700">Admin</button></header>
 <div id="admbox" style="display:none;position:fixed;inset:0;background:#fffaf4;z-index:9;overflow:auto;padding:12px;font-size:13px;-webkit-user-select:text;user-select:text"></div>
-<div id="wait"><div>⏳ The cards are not open right now.<br>This page opens by itself at the set time.<div id="win2" style="font-size:14px;color:#1f4e79;margin-top:14px;font-weight:600"></div><a id="gl" style="display:none;margin-top:26px;font-size:12px;color:#777;font-weight:400;text-decoration:underline;cursor:pointer">Group lead sign-in</a></div></div><div id="live" style="display:none;background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:5px;font-weight:700">🔴 Live session – the group lead controls the cards</div><div class="tabs" id="papers"></div>
+<div id="wait"><div>⏳ The cards are not open right now.<br>This page opens by itself at the set time.<div id="win2" style="font-size:14px;color:#1f4e79;margin-top:14px;font-weight:600"></div><a id="gl" style="display:none;margin-top:26px;font-size:12px;color:#777;font-weight:400;text-decoration:underline;cursor:pointer">Group lead sign-in</a></div></div><div id="live" style="display:none;background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:5px;font-weight:700">🔴 Live session – the group lead controls the cards</div><div id="snd" style="display:none;background:#1f4e79;color:#fff;text-align:center;padding:8px;font-weight:700;font-size:14px;cursor:pointer">🔊 Tap here to turn on sound</div><div class="tabs" id="papers"></div>
 <div class="tabs" id="tabs"></div>
 <div class="stage"><div class="card" id="card">
  <div class="face front"><div class="tag"><span id="ft"></span><span><button class="spk" data-s="fc">🔊 Listen</button>Question</span></div><div class="content" id="fc"></div><div class="hint">Tap to see the answer</div></div>
@@ -160,13 +160,25 @@ function papers(){const t=$('papers');t.innerHTML='';DECKS.forEach((k,n)=>{const
 function loadDeck(n){d=n;sec='all';list=DECKS[d].cards.slice();i=0;$('dt').textContent='English – I · '+DECKS[d].deck;papers();tabs();show(false)}
 function tabs(){const t=$('tabs');t.innerHTML='';Object.keys(SECS).filter(k=>k==='all'?DECKS[d].cards.some(c=>c.sec!=='A'):DECKS[d].cards.some(c=>c.sec===k)).forEach(k=>{const b=document.createElement('button');b.textContent=SECS[k];if(k===sec)b.className='on';b.onclick=()=>{sec=k;list=k==='all'?DECKS[d].cards.slice():DECKS[d].cards.filter(c=>c.sec===k);i=0;tabs();show(false)};t.appendChild(b)})}
 function show(anim){stopSpeak();const c=list[i];if(!c)return;card.classList.remove('flip');
- const go=()=>{$('ft').textContent=$('bt').textContent=LABEL[c.sec]+' · '+c.no;$('fc').innerHTML=c.front;$('bc').innerHTML=c.back;$('bc').scrollTop=0;$('pos').textContent=(i+1)+' / '+list.length;$('prev').disabled=i===0;$('next').disabled=i===list.length-1;if(AUTO)autoRead();if(ADMIN&&ADMLIVE)pushLive(true)};
+ const go=()=>{$('ft').textContent=$('bt').textContent=LABEL[c.sec]+' · '+c.no;$('fc').innerHTML=c.front;$('bc').innerHTML=c.back;$('bc').scrollTop=0;$('pos').textContent=(i+1)+' / '+list.length;$('prev').disabled=i===0;$('next').disabled=i===list.length-1;if(ADMIN&&ADMLIVE)pushLive(true)};if(AUTO)autoSpeak(c.front,'fc');
  if(anim){setTimeout(go,200)}else go()}
 function step(n){if(LIVE&&!ADMIN)return;const k=i+n;if(k<0||k>=list.length)return;i=k;show(true)}
 function flip(){if(LIVE&&!ADMIN)return;stopSpeak();card.classList.toggle('flip');if(AUTO)autoRead();if(ADMIN&&ADMLIVE)pushLive(true)}
 let AUTO=true;try{AUTO=localStorage.getItem('en1auto')!=='0'}catch(e){}
 function paintAuto(){document.getElementById('auto').textContent=AUTO?'🔊 Auto: ON':'🔊 Auto: off'}
-function autoRead(){const k=card.classList.contains('flip')?'bc':'fc';speak(k,document.querySelector('.spk[data-s='+k+']'))}
+function autoRead(){const c=list[i];if(!c)return;const b=card.classList.contains('flip');autoSpeak(b?c.back:c.front,b?'bc':'fc')}
+function textOf(h){const e=document.createElement('div');e.innerHTML=h;return (e.innerText||e.textContent||'')}
+window._gest=false;window.addEventListener('pointerdown',()=>{window._gest=true},{once:true,capture:true});
+function showSnd(){document.getElementById('snd').style.display='block'}
+document.getElementById('snd').onclick=function(){this.style.display='none';try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch(e){}if(AUTO)autoRead()};
+function autoSpeak(html,id){if(!window._gest){showSnd();return}speakText(textOf(html),document.querySelector('.spk[data-s='+id+']'))}
+function speakText(text,btn){
+ if(!('speechSynthesis' in window))return;
+ const parts=text.replace(/\s+/g,' ').trim().split(/(?<=[.?!:;])(?<!\b[A-Z]\.)\s+/).filter(Boolean);if(!parts.length)return;
+ const run=()=>{if(btn)btn.textContent='⏹ Stop';parts.forEach((p,k)=>{const u=new SpeechSynthesisUtterance(p);u.lang='en-IN';u.rate=.9;if(VCHOICE)u.voice=VCHOICE;
+  if(k===parts.length-1){u.onend=()=>{if(btn)btn.textContent='🔊 Listen'}}
+  u.onerror=ev=>{if(btn)btn.textContent='🔊 Listen';if(ev&&ev.error==='not-allowed')showSnd()};speechSynthesis.speak(u)})};
+ const busy=speechSynthesis.speaking||speechSynthesis.pending;stopSpeak();if(busy)setTimeout(run,80);else run()}
 document.getElementById('auto').onclick=()=>{AUTO=!AUTO;try{localStorage.setItem('en1auto',AUTO?'1':'0')}catch(e){}paintAuto();stopSpeak();if(AUTO)autoRead()};paintAuto();
 const VLANG='en',VNOTE='No English voice found on this phone – audio may sound wrong.';
 let VOICES=[],VCHOICE=null;
@@ -183,10 +195,8 @@ try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}loadVoices();
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.spk').forEach(b=>b.textContent='🔊 Listen')}
 function speak(id,btn){if(!('speechSynthesis' in window)){alert('Audio is not supported on this phone');return}
  if(!VOICES.length&&!window._vn){window._vn=1;alert(VNOTE)}
- if(btn.textContent.indexOf('Stop')>-1){stopSpeak();return}stopSpeak();
- const parts=document.getElementById(id).innerText.replace(/\s+/g,' ').trim().split(/(?<=[.?!:;])\s+/).filter(Boolean);if(!parts.length)return;
- btn.textContent='⏹ Stop';
- parts.forEach((p,k)=>{const u=new SpeechSynthesisUtterance(p);u.lang='en-IN';u.rate=.9;if(VCHOICE)u.voice=VCHOICE;if(k===parts.length-1){u.onend=u.onerror=()=>{btn.textContent='🔊 Listen'}}speechSynthesis.speak(u)})}
+ if(btn.textContent.indexOf('Stop')>-1){stopSpeak();return}
+ speakText(document.getElementById(id).innerText,btn)}
 document.querySelectorAll('.spk').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();speak(b.dataset.s,b)}));
 card.addEventListener('click',flip);
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
