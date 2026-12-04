@@ -209,3 +209,12 @@ document.addEventListener('selectstart',e=>{if(e.target.tagName!=='INPUT')e.prev
 let sx=null;card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
 card.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60){step(dx<0?1:-1)}});
 </script></body></html>
+<script>
+(function(){var V=DB+"/cards_en/visits";
+async function hit(){try{if(ADMIN||state()!=="open")return;var id=localStorage.getItem("vid");if(!id){id=Math.random().toString(36).slice(2,10);localStorage.setItem("vid",id)}
+if(localStorage.getItem("vd")===new Date().toDateString())return;
+var r=await fetch(V+"/"+id+".json",{method:"PUT",body:JSON.stringify({t:Date.now()})});if(r.ok)localStorage.setItem("vd",new Date().toDateString())}catch(e){}}
+async function show(){try{if(!ADMIN)return;var r=await fetch(V+".json?shallow=true",{cache:"no-store"});var b=document.getElementById("vc");if(!b){b=document.createElement("div");b.id="vc";b.style.cssText="position:fixed;right:8px;bottom:8px;background:#1F3864;color:#fff;padding:5px 10px;border-radius:12px;font:700 13px sans-serif;z-index:9";document.body.appendChild(b)}
+if(!r.ok){b.textContent="Counter not enabled";return}var j=await r.json();b.textContent="Devices opened: "+(j?Object.keys(j).length:0)}catch(e){}}
+setInterval(function(){hit();show()},15000);setTimeout(function(){hit();show()},3000)})();
+</script>
